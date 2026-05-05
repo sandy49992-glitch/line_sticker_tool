@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINE 貼圖尺寸轉換工具</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Noto Sans TC',sans-serif;background:#f5f7f5;min-height:100vh;padding:2rem 1rem;color:#1a1a1a}
+
+  .container{max-width:760px;margin:0 auto}
+
+  header{text-align:center;margin-bottom:2rem}
+  header .logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+  header .logo-icon{width:40px;height:40px;background:#06C755;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  header .logo-icon svg{color:#fff}
+  header h1{font-size:22px;font-weight:700;color:#1a1a1a}
+  header p{font-size:14px;color:#666;margin-top:4px}
+
+  .card{background:#fff;border-radius:16px;padding:1.5rem;margin-bottom:1.25rem;border:1px solid #e8ede8}
+
+  .section-title{font-size:14px;font-weight:700;color:#333;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .section-title::before{content:"";display:block;width:3px;height:14px;background:#06C755;border-radius:2px}
+
+  .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f0faf3;border-radius:10px;border:1px solid #c3e8cc;margin-bottom:1rem}
+  .toggle{position:relative;width:42px;height:24px;flex-shrink:0}
+  .toggle input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#ccc;border-radius:24px;cursor:pointer;transition:background 0.2s}
+  .slider:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+  .toggle input:checked+.slider{background:#06C755}
+  .toggle input:checked+.slider:before{transform:translateX(18px)}
+  .toggle-label{font-size:14px;color:#2a5c35;font-weight:500}
+
+  .options-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+  @media(max-width:480px){.options-row{grid-template-columns:1fr}}
+
+  label.field-label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em}
+  select{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #dde8dd;background:#fff;color:#1a1a1a;font-size:14px;font-family:inherit;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  select:focus{outline:none;border-color:#06C755}
+
+  .custom-size{display:none;gap:8px;align-items:center}
+  .custom-size input{width:80px;padding:10px 10px;border-radius:10px;border:1.5px solid #dde8dd;background:#fff;color:#1a1a1a;font-size:14px;font-family:inherit;text-align:center}
+  .custom-size input:focus{outline:none;border-color:#06C755}
+  .custom-size span{color:#888;font-size:16px}
+
+  .drop-zone{border:2px dashed #b8d8bc;border-radius:14px;padding:2.5rem 1rem;text-align:center;cursor:pointer;background:#fafffe;transition:all 0.2s;margin-bottom:1rem;position:relative}
+  .drop-zone:hover,.drop-zone.drag-over{border-color:#06C755;background:#f0faf3}
+  .drop-zone svg{color:#06C755;margin:0 auto 10px}
+  .drop-zone .dz-title{font-size:15px;font-weight:600;color:#333;margin-bottom:4px}
+  .drop-zone .dz-sub{font-size:13px;color:#888}
+  .drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+  .file-count{display:none;align-items:center;gap:8px;padding:10px 14px;background:#f0faf3;border-radius:10px;border:1px solid #c3e8cc;margin-bottom:1rem;font-size:14px;color:#2a5c35;font-weight:500}
+  .file-count svg{color:#06C755;flex-shrink:0}
+  .clear-btn{margin-left:auto;background:none;border:none;color:#888;cursor:pointer;font-size:13px;padding:2px 8px;border-radius:6px}
+  .clear-btn:hover{background:#fee;color:#c00}
+
+  .btn-convert{width:100%;padding:14px;border-radius:12px;background:#06C755;color:#fff;border:none;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.15s;letter-spacing:0.02em}
+  .btn-convert:hover{background:#05b34c;transform:translateY(-1px)}
+  .btn-convert:active{transform:translateY(0)}
+  .btn-convert:disabled{background:#b2e0c4;cursor:not-allowed;transform:none}
+
+  .progress-wrap{margin-top:12px;display:none}
+  .progress-track{height:6px;background:#e0ede0;border-radius:6px;overflow:hidden}
+  .progress-fill{height:100%;background:#06C755;width:0%;transition:width 0.3s;border-radius:6px}
+  .progress-text{font-size:13px;color:#666;text-align:center;margin-top:6px}
+
+  .results-card{background:#fff;border-radius:16px;padding:1.5rem;border:1px solid #e8ede8}
+  .results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+  .results-title{font-size:15px;font-weight:700;color:#1a1a1a}
+  .results-badge{background:#06C755;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+
+  .hint-box{background:#fffbeb;border:1px solid #f5d87a;border-radius:10px;padding:10px 14px;font-size:13px;color:#7a5f00;margin-bottom:1rem;display:flex;align-items:flex-start;gap:8px}
+  .hint-box svg{flex-shrink:0;margin-top:1px;color:#d4a017}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .img-item{background:#f9faf9;border-radius:12px;border:1px solid #e5ede5;overflow:hidden;transition:box-shadow 0.15s}
+  .img-item:hover{box-shadow:0 4px 16px rgba(6,199,85,0.15)}
+  .checker-bg{background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0 0/20px 20px;padding:12px;display:flex;align-items:center;justify-content:center;min-height:120px}
+  .checker-bg img{max-width:100%;max-height:120px;display:block;border-radius:4px}
+  .img-info{padding:10px 10px 8px}
+  .img-name{font-size:11px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+  .btn-save{display:block;width:100%;padding:8px;border-radius:8px;background:#06C755;color:#fff;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.15s;text-align:center;text-decoration:none}
+  .btn-save:hover{background:#05b34c}
+
+  footer{text-align:center;margin-top:2rem;font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      </div>
+      <h1>LINE 貼圖尺寸轉換工具</h1>
+    </div>
+    <p>免費調整圖片尺寸 + 自動去背，符合 LINE 官方規格</p>
+  </header>
+
+  <div class="card">
+    <div class="section-title">設定</div>
+
+    <div class="toggle-row">
+      <label class="toggle"><input type="checkbox" id="removeBg" checked><span class="slider"></span></label>
+      <span class="toggle-label">自動去背（移除純色背景）</span>
+    </div>
+
+    <div class="options-row">
+      <div>
+        <label class="field-label">貼圖類型</label>
+        <select id="sizeType">
+          <option value="370x320">一般貼圖 — 370 × 320 px</option>
+          <option value="240x240">主圖 (main) — 240 × 240 px</option>
+          <option value="96x74">Tab 圖示 — 96 × 74 px</option>
+          <option value="custom">自訂尺寸</option>
+        </select>
+      </div>
+      <div id="customWrap">
+        <label class="field-label">自訂尺寸</label>
+        <div class="custom-size" id="customInputs">
+          <input type="number" id="cw" placeholder="寬">
+          <span>×</span>
+          <input type="number" id="ch" placeholder="高">
+          <span style="font-size:12px;color:#888">px</span>
+        </div>
+        <div id="customPlaceholder" style="font-size:13px;color:#aaa;padding-top:10px">選「自訂尺寸」後出現</div>
+      </div>
+    </div>
+
+    <label class="field-label">上傳圖片</label>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*" multiple>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <div class="dz-title">點擊或拖放圖片到這裡</div>
+      <div class="dz-sub">支援 JPG、PNG、WebP，可同時選多張</div>
+    </div>
+
+    <div class="file-count" id="fileCount">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+      <span id="fileCountText"></span>
+      <button class="clear-btn" id="clearBtn">清除</button>
+    </div>
+
+    <button class="btn-convert" id="processBtn" disabled>開始轉換</button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">處理中...</div>
+    </div>
+  </div>
+
+  <div id="resultsWrap" style="display:none">
+    <div class="results-card">
+      <div class="results-header">
+        <div class="results-title">轉換結果</div>
+        <div class="results-badge" id="resultsBadge">0 張</div>
+      </div>
+      <div class="hint-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>點擊「下載 PNG」按鈕即可儲存圖片到電腦</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+
+  <footer>完全免費 · 圖片在本機處理，不會上傳到任何伺服器</footer>
+</div>
+
+<script>
+const dropZone=document.getElementById('dropZone');
+const fileInput=document.getElementById('fileInput');
+const processBtn=document.getElementById('processBtn');
+const sizeType=document.getElementById('sizeType');
+const fileCount=document.getElementById('fileCount');
+const fileCountText=document.getElementById('fileCountText');
+const clearBtn=document.getElementById('clearBtn');
+const progressWrap=document.getElementById('progressWrap');
+const progressFill=document.getElementById('progressFill');
+const progressText=document.getElementById('progressText');
+const resultsWrap=document.getElementById('resultsWrap');
+const grid=document.getElementById('grid');
+const resultsBadge=document.getElementById('resultsBadge');
+let files=[];
+
+sizeType.addEventListener('change',()=>{
+  const isCustom=sizeType.value==='custom';
+  document.getElementById('customInputs').style.display=isCustom?'flex':'none';
+  document.getElementById('customPlaceholder').style.display=isCustom?'none':'block';
+});
+
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('drag-over');
+  handleFiles(Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/')));
+});
+fileInput.addEventListener('change',()=>handleFiles(Array.from(fileInput.files)));
+clearBtn.addEventListener('click',()=>{files=[];fileInput.value='';updateFileUI()});
+
+function handleFiles(f){
+  files=[...files,...f];
+  updateFileUI();
+}
+function updateFileUI(){
+  if(files.length){
+    fileCount.style.display='flex';
+    fileCountText.textContent=`已選 ${files.length} 張圖片`;
+    processBtn.disabled=false;
+  } else {
+    fileCount.style.display='none';
+    processBtn.disabled=true;
+  }
+}
+
+function getSize(){
+  if(sizeType.value==='custom'){
+    return{w:parseInt(document.getElementById('cw').value)||370,h:parseInt(document.getElementById('ch').value)||320};
+  }
+  const[w,h]=sizeType.value.split('x').map(Number);return{w,h};
+}
+
+function floodFill(ctx,w,h){
+  const id=ctx.getImageData(0,0,w,h),d=id.data;
+  const bg=[d[0],d[1],d[2]];
+  const thr=55;
+  const vis=new Uint8Array(w*h);
+  const q=[];
+  [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[Math.floor(w/2),0],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)],[Math.floor(w/2),h-1]].forEach(([x,y])=>{
+    const i=y*w+x;if(!vis[i]){vis[i]=1;q.push(x,y)}
+  });
+  while(q.length){
+    const y=q.pop(),x=q.pop();
+    const pi=(y*w+x)*4;d[pi+3]=0;
+    for(const[nx,ny]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+      if(nx<0||nx>=w||ny<0||ny>=h)continue;
+      const ni=ny*w+nx;if(vis[ni])continue;
+      if(Math.abs(d[ni*4]-bg[0])+Math.abs(d[ni*4+1]-bg[1])+Math.abs(d[ni*4+2]-bg[2])<thr){vis[ni]=1;q.push(nx,ny)}
+    }
+  }
+  ctx.putImageData(id,0,0);
+}
+
+processBtn.addEventListener('click',async()=>{
+  if(!files.length)return;
+  const{w,h}=getSize();
+  const doBg=document.getElementById('removeBg').checked;
+  grid.innerHTML='';
+  resultsWrap.style.display='none';
+  progressWrap.style.display='block';
+  processBtn.disabled=true;
+
+  for(let i=0;i<files.length;i++){
+    const pct=Math.round(((i+1)/files.length)*100);
+    progressFill.style.width=pct+'%';
+    progressText.textContent=`處理中... ${i+1} / ${files.length}`;
+
+    await new Promise(resolve=>{
+      const img=new Image();
+      const url=URL.createObjectURL(files[i]);
+      img.onload=()=>{
+        const canvas=document.createElement('canvas');
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.clearRect(0,0,w,h);
+        const scale=Math.min(w/img.width,h/img.height);
+        const sw=img.width*scale,sh=img.height*scale;
+        ctx.drawImage(img,(w-sw)/2,(h-sh)/2,sw,sh);
+        if(doBg)floodFill(ctx,w,h);
+
+        const name=files[i].name.replace(/\.[^.]+$/,'');
+        const dataUrl=canvas.toDataURL('image/png');
+
+        const item=document.createElement('div');
+        item.className='img-item';
+
+        const checker=document.createElement('div');
+        checker.className='checker-bg';
+        const previewImg=document.createElement('img');
+        previewImg.src=dataUrl;
+        checker.appendChild(previewImg);
+
+        const info=document.createElement('div');
+        info.className='img-info';
+
+        const nameDiv=document.createElement('div');
+        nameDiv.className='img-name';
+        nameDiv.textContent=`${name}.png`;
+
+        const dlLink=document.createElement('a');
+        dlLink.className='btn-save';
+        dlLink.textContent='下載 PNG';
+        dlLink.href=dataUrl;
+        dlLink.download=`${name}_${w}x${h}.png`;
+
+        info.appendChild(nameDiv);
+        info.appendChild(dlLink);
+        item.appendChild(checker);
+        item.appendChild(info);
+        grid.appendChild(item);
+
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      img.src=url;
+    });
+  }
+
+  progressWrap.style.display='none';
+  progressFill.style.width='0%';
+  resultsWrap.style.display='block';
+  resultsBadge.textContent=`${files.length} 張`;
+  processBtn.disabled=false;
+  files=[];fileInput.value='';
+  updateFileUI();
+  resultsWrap.scrollIntoView({behavior:'smooth',block:'start'});
+});
+</script>
+</body>
+</html>
